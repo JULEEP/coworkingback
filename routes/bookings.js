@@ -107,20 +107,45 @@ router.post("/createbooking/:userId", async (req, res) => {
 // ======================
 // 3. GET ALL BOOKINGS (ADMIN)
 // ======================
-router.get("/", async (req, res) => {
+router.get("/:clientId", async (req, res) => {
   try {
+    const { clientId } = req.params;
+
+    console.log("Get Bookings for Client:", clientId);
+
+    if (!clientId) {
+      return res.status(400).json({
+        message: "clientId is required"
+      });
+    }
+
     const bookings = await Booking.find()
-      .populate("cabinId", "name address capacity price images")
+      .populate({
+        path: "cabinId",
+        match: { owner: clientId }, // 🔥 Filter cabins by client
+        select: "name address capacity price images owner"
+      })
       .populate("userId", "name mobile email")
       .sort({ createdAt: -1 });
 
-    res.status(200).json({ bookings });
+    // 🔥 Remove bookings where cabin doesn't match client
+    const filteredBookings = bookings.filter(
+      booking => booking.cabinId !== null
+    );
+
+    res.status(200).json({
+      message: "Client bookings fetched successfully",
+      count: filteredBookings.length,
+      bookings: filteredBookings
+    });
+
   } catch (error) {
-    console.log(error);
-    res.status(500).json({ error: "Failed to fetch bookings" });
+    console.log("GET CLIENT BOOKINGS ERROR:", error);
+    res.status(500).json({
+      error: "Failed to fetch bookings"
+    });
   }
 });
-
 // ======================
 // 4. GET BOOKINGS BY USER ID (CUSTOMER)
 // ======================

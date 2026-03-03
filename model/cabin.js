@@ -1,17 +1,16 @@
 const mongoose = require("mongoose");
 
 const cabinSchema = new mongoose.Schema({
-  owner: {
+    owner: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-    required: true,
+    ref: "Client", // 🔥 client hi owner
   },
-  name: { type: String, required: true },
+  name: { type: String, },
   description: { type: String },
-  capacity: { type: String, required: true },
-  price: { type: Number, required: true },
+  capacity: { type: String, },
+  price: { type: Number,  },
   images: { type: [String] },
-  address: { type: String, required: true },
+  address: { type: String, },
   amenities: {
     wifi: { type: Boolean, default: false },
     parking: { type: Boolean, default: false },

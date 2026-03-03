@@ -24,42 +24,51 @@ const upload = multer({ storage });
 // ======================
 // CREATE CABIN
 // ======================
-router.post("/", auth, upload.array("images", 5), async (req, res) => {
-  try {
-    console.log("Add Cabin Request Body:", req.body);
-    console.log("Add Cabin User:", req.user);
-    console.log("Add Cabin Files:", req.files);
+router.post(
+  "/:clientId",
+  upload.array("images", 5),
+  async (req, res) => {
+    try {
+      console.log("Add Cabin Request Body:", req.body);
+      console.log("Client ID (Owner):", req.params.clientId);
+      console.log("Add Cabin Files:", req.files);
 
-    const { name, description, capacity, address, price } = req.body;
+      const { clientId } = req.params;
+      const { name, description, capacity, address, price } = req.body;
 
-    const amenities = req.body.amenities
-      ? JSON.parse(req.body.amenities)
-      : {};
+      if (!clientId) {
+        return res.status(400).json({ message: "clientId is required" });
+      }
 
-    const images = req.files?.map((file) => file.path) || [];
+      const amenities = req.body.amenities
+        ? JSON.parse(req.body.amenities)
+        : {};
 
-    const newCabin = new Cabin({
-      owner: req.user.id,
-      name,
-      description,
-      capacity,
-      address,
-      price,
-      amenities,
-      images,
-    });
+      const images = req.files?.map((file) => file.path) || [];
 
-    await newCabin.save();
+      const newCabin = new Cabin({
+        owner: clientId, // ✅ client hi owner
+        name,
+        description,
+        capacity,
+        address,
+        price,
+        amenities,
+        images,
+      });
 
-    res.status(201).json({
-      message: "Cabin added successfully",
-      cabin: newCabin,
-    });
-  } catch (err) {
-    console.log("ADD CABIN ERROR:", err); // Explicitly log the error
-    res.status(500).json({ message: "Server error", error: err.message });
+      await newCabin.save();
+
+      res.status(201).json({
+        message: "Cabin added successfully",
+        cabin: newCabin,
+      });
+    } catch (err) {
+      console.log("ADD CABIN ERROR:", err);
+      res.status(500).json({ message: "Server error", error: err.message });
+    }
   }
-});
+);
 
 
 
@@ -173,6 +182,41 @@ router.delete("/:id", auth, async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+
+
+router.get(
+  "/my-cabins/:clientId",
+  async (req, res) => {
+    try {
+      const { clientId } = req.params;
+
+      console.log("Get My Cabins Client ID:", clientId);
+
+      if (!clientId) {
+        return res.status(400).json({
+          message: "clientId is required"
+        });
+      }
+
+      const cabins = await Cabin.find({ owner: clientId })
+        .sort({ createdAt: -1 });
+
+      res.status(200).json({
+        message: "Client cabins fetched successfully",
+        count: cabins.length,
+        cabins
+      });
+
+    } catch (err) {
+      console.log("GET MY CABINS ERROR:", err);
+      res.status(500).json({
+        message: "Server error",
+        error: err.message
+      });
+    }
+  }
+);
+
 
 
 module.exports = router;
