@@ -57,7 +57,8 @@ app.use(compression());
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:3000",
-  "https://yourfrontend.vercel.app"
+  "https://yourfrontend.vercel.app",
+  "http://62.72.29.27:4005"
 ];
 
 app.use(
